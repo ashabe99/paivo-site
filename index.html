@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paivo — Invoices that file themselves</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,680&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F5F1E6;
+    --card: #EFE9DA;
+    --card-light: #FAF7EF;
+    --ink: #1B2630;
+    --ink-soft: #4A5560;
+    --rule: #C8BFA0;
+    --rule-soft: #DCD5BE;
+    --green: #1F6F4A;
+    --green-soft: #E4EEE7;
+    --red: #A6402F;
+    --red-soft: #F3E5E1;
+    --brass: #9C7A3C;
+    --radius: 4px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+
+  .mono {
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .ai-letters { color: var(--green); }
+
+  a { color: inherit; text-decoration: none; }
+
+  :focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 3px;
+  }
+
+  .wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 28px;
+  }
+
+  /* ---------------- NAV ---------------- */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(245, 241, 230, 0.92);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 28px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .wordmark {
+    font-family: 'Fraunces', serif;
+    font-weight: 680;
+    font-size: 24px;
+    letter-spacing: -0.01em;
+  }
+  .nav-links {
+    display: flex;
+    gap: 32px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-cta {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 9px 18px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .nav-cta:hover { background: var(--green); }
+  .nav-mobile-toggle { display: none; }
+
+  @media (max-width: 760px) {
+    .nav-links { display: none; }
+    .nav-mobile-toggle {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+    }
+  }
+
+  /* ---------------- HERO ---------------- */
+  .hero {
+    padding: 88px 0 64px;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 56px;
+    align-items: center;
+  }
+  @media (max-width: 880px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 48px; }
+  }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brass);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 18px;
+    height: 1px;
+    background: var(--brass);
+  }
+
+  .hero h1 {
+    font-size: clamp(40px, 5.2vw, 60px);
+    margin-bottom: 22px;
+  }
+  .hero p.lead {
+    font-size: 18px;
+    color: var(--ink-soft);
+    max-width: 480px;
+    margin-bottom: 32px;
+  }
+
+  .btn-row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .btn {
+    display: inline-block;
+    padding: 13px 24px;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn-primary {
+    background: var(--green);
+    color: var(--card-light);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(31,111,74,0.28); }
+  .btn-outline {
+    border: 1px solid var(--ink);
+    color: var(--ink);
+  }
+  .btn-outline:hover { background: var(--ink); color: var(--paper); }
+
+  /* ---------------- INVOICE CARD + STAMP ---------------- */
+  .invoice-card-wrap {
+    position: relative;
+    display: flex;
+    justify-content: center;
+  }
+  .invoice-card {
+    background: var(--card-light);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    width: 100%;
+    max-width: 360px;
+    padding: 26px 26px 30px;
+    box-shadow: 0 18px 40px -16px rgba(27,38,48,0.22);
+    position: relative;
+    overflow: hidden;
+  }
+  .invoice-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: repeating-linear-gradient(90deg, var(--rule) 0 8px, transparent 8px 14px);
+  }
+  .invoice-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed var(--rule);
+  }
+  .invoice-top .label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+  .invoice-top .num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .invoice-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 7px 0;
+    color: var(--ink-soft);
+  }
+  .invoice-row span:last-child {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--ink);
+  }
+  .invoice-total {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
+    font-weight: 600;
+  }
+  .invoice-total span:last-child {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 17px;
+  }
+  .match-line {
+    margin-top: 16px;
+    font-size: 12px;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stamp {
+    position: absolute;
+    top: 38%;
+    right: -8px;
+    transform: rotate(-9deg) scale(0.4);
+    opacity: 0;
+    border: 3px solid var(--green);
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: var(--green);
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: rgba(228, 238, 231, 0.4);
+    animation: stampDown 0.5s cubic-bezier(.2,1.4,.4,1) 0.9s forwards;
+  }
+  .stamp::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 1px solid var(--green);
+    border-radius: 9px;
+    opacity: 0.5;
+  }
+  @keyframes stampDown {
+    0% { opacity: 0; transform: rotate(-9deg) scale(0.4); }
+    60% { opacity: 1; transform: rotate(-9deg) scale(1.12); }
+    100% { opacity: 1; transform: rotate(-9deg) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stamp { animation: none; opacity: 1; transform: rotate(-9deg) scale(1); }
+  }
+
+  /* ---------------- STAT STRIP ---------------- */
+  .stat-strip {
+    border-top: 1px solid var(--rule-soft);
+    border-bottom: 1px solid var(--rule-soft);
+    padding: 28px 0;
+  }
+  .stat-strip .wrap {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .stat-strip strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* ---------------- SECTION HEADERS ---------------- */
+  section { padding: 88px 0; }
+  .section-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brass);
+    margin-bottom: 14px;
+  }
+  .section-head h2 {
+    font-size: clamp(28px, 3.4vw, 38px);
+    max-width: 600px;
+    margin-bottom: 16px;
+  }
+  .section-head p {
+    color: var(--ink-soft);
+    max-width: 520px;
+    font-size: 16px;
+  }
+
+  /* ---------------- LEDGER TRAIL ---------------- */
+  .trail {
+    margin-top: 56px;
+    position: relative;
+  }
+  .trail-line {
+    position: absolute;
+    top: 19px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: repeating-linear-gradient(90deg, var(--rule) 0 8px, transparent 8px 16px);
+    z-index: 0;
+  }
+  .trail-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    position: relative;
+    z-index: 1;
+  }
+  @media (max-width: 760px) {
+    .trail-grid { grid-template-columns: 1fr 1fr; }
+    .trail-line { display: none; }
+  }
+  .trail-step .mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 2px solid var(--green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+    color: var(--green);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .trail-step h3 {
+    font-size: 17px;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .trail-step p {
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  /* ---------------- COMPARISON TABLE ---------------- */
+  .compare {
+    margin-top: 56px;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--card-light);
+  }
+  .compare-row {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .compare-row:last-child { border-bottom: none; }
+  .compare-row.head {
+    background: var(--card);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-soft);
+  }
+  .compare-row > div {
+    padding: 16px 20px;
+    font-size: 14px;
+  }
+  .compare-row > div:not(:first-child) {
+    border-left: 1px solid var(--rule-soft);
+  }
+  .compare-row .label { color: var(--ink-soft); }
+  .compare-row .manual { color: var(--red); }
+  .compare-row .paivo { color: var(--green); font-weight: 600; }
+  @media (max-width: 600px) {
+    .compare-row { grid-template-columns: 1fr; }
+    .compare-row > div:not(:first-child) { border-left: none; border-top: 1px solid var(--rule-soft); }
+  }
+
+  /* ---------------- MARGIN NOTE (agent section) ---------------- */
+  .margin-note {
+    border-left: 3px solid var(--brass);
+    background: var(--card-light);
+    padding: 32px 36px;
+    border-radius: 0 6px 6px 0;
+    margin-top: 56px;
+  }
+  .margin-note .section-eyebrow { color: var(--brass); }
+  .margin-note h3 {
+    font-size: 22px;
+    margin-bottom: 12px;
+  }
+  .margin-note p {
+    color: var(--ink-soft);
+    font-size: 15px;
+    max-width: 600px;
+    margin-bottom: 20px;
+  }
+  .tool-manifest {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .tool-manifest span {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    padding: 6px 12px;
+    border-radius: 4px;
+    color: var(--ink-soft);
+  }
+
+  /* ---------------- PRICING ---------------- */
+  .pricing-card {
+    margin-top: 48px;
+    max-width: 420px;
+    background: var(--card-light);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 40px 36px;
+    position: relative;
+  }
+  .pricing-card .tag {
+    position: absolute;
+    top: -12px;
+    right: 28px;
+    background: var(--green);
+    color: var(--card-light);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 3px;
+  }
+  .price {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 48px;
+    margin: 8px 0 4px;
+  }
+  .price span {
+    font-size: 16px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+  .pricing-card ul {
+    list-style: none;
+    margin: 26px 0 30px;
+    padding: 0;
+  }
+  .pricing-card li {
+    font-size: 14px;
+    color: var(--ink-soft);
+    padding: 9px 0;
+    border-top: 1px dashed var(--rule);
+    display: flex;
+    gap: 10px;
+  }
+  .pricing-card li:first-child { border-top: none; }
+  .pricing-card li::before {
+    content: "✓";
+    color: var(--green);
+    font-weight: 700;
+  }
+
+  /* ---------------- FOOTER CTA ---------------- */
+  footer {
+    background: var(--ink);
+    color: var(--card-light);
+    padding: 72px 0 40px;
+  }
+  footer h2 {
+    color: var(--card-light);
+    font-size: clamp(28px, 3.6vw, 40px);
+    margin-bottom: 18px;
+    max-width: 540px;
+  }
+  footer p.lead {
+    color: #B9C2C9;
+    max-width: 460px;
+    margin-bottom: 32px;
+    font-size: 16px;
+  }
+  footer .btn-primary {
+    background: var(--green);
+  }
+  footer .btn-outline {
+    border-color: #4A5560;
+    color: var(--card-light);
+  }
+  footer .btn-outline:hover { background: rgba(255,255,255,0.08); }
+  .footer-bottom {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid #2C3942;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 13px;
+    color: #7C8891;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <div class="wordmark">P<span class="ai-letters">ai</span>vo</div>
+    <div class="nav-links">
+      <a href="#how-it-works">How it works</a>
+      <a href="#compare">Why Paivo</a>
+    </div>
+    <a class="nav-cta" href="mailto:ashabe@umich.edu?subject=Demo%20request">Get a demo</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Accounts payable, automated</div>
+      <h1>Invoices that<br>file themselves.</h1>
+      <p class="lead">Paivo watches your AP inbox, matches invoices against your QuickBooks purchase orders, and files them automatically. No new software. Just QuickBooks and Gmail.</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="mailto:ashabe@umich.edu?subject=Demo%20request">See it in action</a>
+        <a class="btn btn-outline" href="#how-it-works">How it works</a>
+      </div>
+    </div>
+
+    <div class="invoice-card-wrap">
+      <div class="invoice-card">
+        <div class="invoice-top">
+          <div>
+            <div class="label">Invoice</div>
+            <div class="num">No. 4001</div>
+          </div>
+          <div style="text-align:right">
+            <div class="label">Vendor</div>
+            <div class="num">Office Depot</div>
+          </div>
+        </div>
+        <div class="invoice-row"><span>Printer paper, 5 reams</span><span>$45.00</span></div>
+        <div class="invoice-row"><span>Pens, box of 12</span><span>$12.00</span></div>
+        <div class="invoice-row"><span>Sticky notes, 10 packs</span><span>$18.00</span></div>
+        <div class="invoice-row"><span>Folders, 25 pack</span><span>$24.00</span></div>
+        <div class="invoice-total"><span>Total due</span><span>$106.92</span></div>
+        <div class="match-line">● Matched to PO 55555 — within tolerance</div>
+        <div class="stamp">Approved</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="stat-strip">
+  <div class="wrap">
+    <div><strong>~14 minutes</strong> — average time to process one invoice by hand</div>
+    <div><strong>&lt; 60 seconds</strong> — average time for Paivo</div>
+    <div><strong>0</strong> — new logins your team needs to learn</div>
+  </div>
+</div>
+
+<section id="how-it-works">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-eyebrow">How it works</div>
+      <h2>One ledger trail, no manual entry.</h2>
+      <p>Every invoice moves through the same four checkpoints automatically; logged at every step.</p>
+    </div>
+
+    <div class="trail">
+      <div class="trail-line"></div>
+      <div class="trail-grid">
+        <div class="trail-step">
+          <div class="mark">1</div>
+          <h3>Arrives</h3>
+          <p>A vendor emails an invoice to your existing AP inbox. Paivo picks it up within 60 seconds.</p>
+        </div>
+        <div class="trail-step">
+          <div class="mark">2</div>
+          <h3>Matched</h3>
+          <p>The invoice is checked against your open QuickBooks purchase orders for an exact or tolerance match.</p>
+        </div>
+        <div class="trail-step">
+          <div class="mark">3</div>
+          <h3>Routed</h3>
+          <p>Your approval rules decide what happens next: auto-file it, or flag it for a quick human look.</p>
+        </div>
+        <div class="trail-step">
+          <div class="mark">4</div>
+          <h3>Filed</h3>
+          <p>The bill lands in QuickBooks. You get a one-line email. Nothing else to do.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-eyebrow">Why Paivo</div>
+      <h2>Built to fit the QuickBooks you already run.</h2>
+      <p>No new cards, no new dashboards, no migration. Paivo sits quietly behind the tools your business already trusts.</p>
+    </div>
+
+    <div class="compare">
+      <div class="compare-row head">
+        <div></div>
+        <div>By hand</div>
+        <div>With Paivo</div>
+      </div>
+      <div class="compare-row">
+        <div class="label">Time per invoice</div>
+        <div class="manual">10–15 minutes</div>
+        <div class="paivo">Under 60 seconds</div>
+      </div>
+      <div class="compare-row">
+        <div class="label">PO matching</div>
+        <div class="manual">Manual lookup</div>
+        <div class="paivo">Automatic</div>
+      </div>
+      <div class="compare-row">
+        <div class="label">Duplicate invoices</div>
+        <div class="manual">Easy to miss</div>
+        <div class="paivo">Caught automatically</div>
+      </div>
+      <div class="compare-row">
+        <div class="label">Works overnight</div>
+        <div class="manual">No</div>
+        <div class="paivo">Yes</div>
+      </div>
+    </div>
+
+    <div class="margin-note">
+      <div class="section-eyebrow">For the technically inclined</div>
+      <h3>Built on MCP, agent-ready from day one.</h3>
+      <p>Paivo runs fully on its own — no agent required. But every action is also exposed as a tool an AI agent can call directly, so if your business is already running agents, they can ask Paivo to ingest, match, route, and file invoices on command.</p>
+      <div class="tool-manifest">
+        <span>ingest_invoice</span>
+        <span>match_invoice</span>
+        <span>route_invoice_decision</span>
+        <span>post_to_quickbooks</span>
+        <span>get_audit_log</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <h2>Let your invoices file themselves.</h2>
+    <p class="lead">15 minutes is all it takes to see Paivo run on a real invoice. No commitment, no setup required to watch the demo.</p>
+    <div class="btn-row">
+      <a class="btn btn-primary" href="mailto:ashabe@umich.edu?subject=Demo%20request">Request a demo</a>
+      <a class="btn btn-outline" href="mailto:ashabe@umich.edu?subject=Question%20about%20Paivo">Ask a question</a>
+    </div>
+
+    <div class="footer-bottom">
+      <div>© 2026 Paivo. Built for QuickBooks Online and Gmail.</div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
